@@ -121,13 +121,15 @@ private let both = LanguageChoice(candidates: ["fa", "en"], fallback: "fa")
         }
     }
 
-    /// Plays a recording into live dictation in microphone-sized pieces.
+    /// Plays a recording into live dictation in microphone-sized pieces. Waits for the engine after each one: on a
+    /// slow machine they would pile up, and when the language is checked would depend on the machine's speed.
     private func dictate(_ samples: [Float], _ choice: LanguageChoice) async throws -> (Transcript, [LiveTranscriber.Update]) {
         var updates: [LiveTranscriber.Update] = []
-        let live = LiveTranscriber(engine: SpeechEngine(store: try store()), choice: choice) { updates.append($0) }
+        let engine = SpeechEngine(store: try store())
+        let live = LiveTranscriber(engine: engine, choice: choice) { updates.append($0) }
         for start in stride(from: 0, to: samples.count, by: 1600) {
             live.push(Array(samples[start..<min(start + 1600, samples.count)]))
-            try await Task.sleep(for: .milliseconds(5))
+            await withCheckedContinuation { done in engine.queue.async { done.resume() } }
         }
         let transcript = try await withCheckedThrowingContinuation { done in live.finish { done.resume(with: $0) } }
         return (transcript, updates)
