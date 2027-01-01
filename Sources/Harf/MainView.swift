@@ -14,6 +14,7 @@ struct RootView: View {
             }
         }
         .frame(width: Theme.size.width, height: Theme.size.height)
+        .glassShellBorder()
         .environment(\.layoutDirection, settings.interface.isRightToLeft ? .rightToLeft : .leftToRight)
         .environment(\.locale, settings.interface.locale)
         .tint(Theme.turquoise)
@@ -32,9 +33,6 @@ struct MainView: View {
                 HStack {
                     languageMenu
                     Spacer()
-                    if !model.text.isEmpty, !model.isBusy {
-                        IconButton(symbol: "eraser", label: t(.clear), action: model.clearText)
-                    }
                     IconButton(symbol: "gearshape", label: t(.settings)) { model.page = .settings }
                 }
             }
@@ -105,18 +103,28 @@ struct MainView: View {
     }
 
     private var transcript: some View {
-        ZStack {
+        let canClear = !model.text.isEmpty && !model.isBusy
+        return ZStack {
             if model.text.isEmpty, model.partial.isEmpty, model.phase != .idle || model.textCode == nil {
                 emptyState
             } else {
                 TranscriptView(
-                    text: $model.text, partial: model.partial, isRightToLeft: isRightToLeft, isEditable: !model.isBusy
+                    text: $model.text, partial: model.partial, isRightToLeft: isRightToLeft,
+                    isEditable: !model.isBusy, hasFloatingAction: canClear
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .pane(cornerRadius: 18)
+        .overlay(alignment: .bottomTrailing) {
+            if canClear {
+                IconButton(symbol: "eraser", label: t(.clear), size: 28, iconSize: 12, action: model.clearText)
+                    .padding(8)
+                    .transition(.scale(scale: 0.85).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.16), value: canClear)
     }
 
     private var emptyState: some View {
@@ -196,14 +204,20 @@ private struct RecordButton: View {
 
     /// Light catching the edge of the glass.
     private var rim: LinearGradient {
-        LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [.white.opacity(0.65), .white.opacity(0.14)], startPoint: .top, endPoint: .bottom)
+    }
+
+    /// Subtle upper sheen so the vivid button reads like polished glass without washing out the color.
+    private var sheen: LinearGradient {
+        LinearGradient(colors: [.white.opacity(0.18), .clear], startPoint: .top, endPoint: .center)
     }
 
     var body: some View {
+        let isRecording = model.phase == .recording
         Button(action: model.toggleRecording) {
             ZStack {
                 switch model.phase {
-                case .idle: Image(systemName: "mic.fill").font(.system(size: 21, weight: .semibold))
+                case .idle: Image(systemName: "mic.fill").font(.system(size: 22, weight: .semibold))
                 case .recording: RoundedRectangle(cornerRadius: 5).frame(width: 18, height: 18)
                 case .finishing: ProgressView().controlSize(.small).colorScheme(.dark)
                 case .file(let progress):
@@ -214,15 +228,17 @@ private struct RecordButton: View {
                 }
             }
             .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
             .frame(width: 56, height: 56)
             .contentShape(Circle())
-            // Not a glass tint: that turns gray whenever another app is active, as it is when the shortcut was used.
-            .background((model.phase == .recording ? Theme.recording : Theme.gradient).opacity(0.85), in: Circle())
+            .background(isRecording ? Theme.recording : Theme.gradient, in: Circle())
+            .overlay(Circle().fill(sheen).allowsHitTesting(false))
             .overlay(Circle().strokeBorder(rim, lineWidth: 1))
-            .glass(in: Circle())
+            .clearGlass(in: Circle())
+            .shadow(color: (isRecording ? Theme.recordingGlow : Theme.lapis).opacity(0.45), radius: 10, y: 4)
         }
         .buttonStyle(.plain)
-        .animation(.easeInOut(duration: 0.2), value: model.phase == .recording)
+        .animation(.easeInOut(duration: 0.2), value: isRecording)
         .help(label)
         .accessibilityLabel(label)
     }

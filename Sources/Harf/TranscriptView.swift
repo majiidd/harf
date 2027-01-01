@@ -7,6 +7,7 @@ struct TranscriptView: NSViewRepresentable {
     let partial: String
     let isRightToLeft: Bool
     let isEditable: Bool
+    var hasFloatingAction: Bool = false
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -15,12 +16,13 @@ struct TranscriptView: NSViewRepresentable {
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
+        scroll.automaticallyAdjustsContentInsets = false
         let view = scroll.documentView as! NSTextView
         view.delegate = context.coordinator
         view.drawsBackground = false
         view.isRichText = false
         view.allowsUndo = true
-        view.textContainerInset = NSSize(width: 8, height: 10)
+        view.textContainerInset = NSSize(width: 10, height: 12)
         return scroll
     }
 
@@ -28,6 +30,10 @@ struct TranscriptView: NSViewRepresentable {
         let view = scroll.documentView as! NSTextView
         context.coordinator.parent = self
         view.isEditable = isEditable
+        let bottomInset: CGFloat = hasFloatingAction ? 36 : 0
+        if scroll.contentInsets.bottom != bottomInset {
+            scroll.contentInsets = NSEdgeInsets(top: 0, left: 0, bottom: bottomInset, right: 0)
+        }
 
         let separator = text.isEmpty || partial.isEmpty || text.last?.isNewline == true ? "" : " "
         let shown = text + separator + partial

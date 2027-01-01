@@ -52,10 +52,10 @@ enum Snapshots {
         return true
     }
 
-    /// Glass only exists on screen, so this opens the real popover over a backdrop and photographs that.
+    /// Glass only exists on screen, so this opens the real glass panel over a backdrop and photographs that.
     private static func draw(_ model: AppModel, _ settings: Settings, dark: Bool, scrolledTo offset: CGFloat, to url: URL) {
         let screen = NSScreen.screens[0].frame
-        let size = CGSize(width: Theme.size.width + 60, height: Theme.size.height + 70)
+        let size = CGSize(width: Theme.size.width + 60, height: Theme.size.height + 60)
         let frame = CGRect(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2, width: size.width, height: size.height)
         let backdrop = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
         backdrop.isReleasedWhenClosed = false
@@ -64,22 +64,25 @@ enum Snapshots {
         backdrop.contentView = NSHostingView(rootView: Backdrop(dark: dark))
         backdrop.orderFrontRegardless()
 
-        let popover = NSPopover()
-        popover.animates = false
-        popover.contentSize = Theme.size
-        popover.contentViewController = NSHostingController(rootView: RootView(model: model, settings: settings))
-        let top = CGRect(x: size.width / 2 - 1, y: 16, width: 2, height: 2)
-        popover.show(relativeTo: top, of: backdrop.contentView!, preferredEdge: .maxY)
+        let content = Theme.makeGlassView(rootView: RootView(model: model, settings: settings))
+        let panel = GlassPanel(contentView: content, size: Theme.size)
+        panel.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let panelOrigin = CGPoint(
+            x: frame.midX - Theme.size.width / 2,
+            y: frame.midY - Theme.size.height / 2
+        )
+        panel.setFrame(NSRect(origin: panelOrigin, size: Theme.size), display: true)
+        panel.orderFrontRegardless()
         if offset > 0 {
             RunLoop.main.run(until: Date().addingTimeInterval(0.2))
-            scrollView(in: popover.contentViewController!.view)?.documentView?.scroll(CGPoint(x: 0, y: offset))
+            scrollView(in: content)?.documentView?.scroll(CGPoint(x: 0, y: offset))
         }
         RunLoop.main.run(until: Date().addingTimeInterval(0.35))
 
-        let windows = [popover.contentViewController!.view.window!, backdrop].map { CGWindowID($0.windowNumber) }
+        let windows = [panel, backdrop].map { CGWindowID($0.windowNumber) }
         let image = photograph(windows)!
         try! NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!.write(to: url)
-        popover.close()
+        panel.close()
         backdrop.close()
     }
 

@@ -24,10 +24,23 @@ final class TextOutput {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
+    private static var didPromptForAccessibility = false
+
     static var canPaste: Bool { AXIsProcessTrusted() }
 
+    /// Prompts once per session so Harf registers in System Settings without nagging on every toggle.
     static func askForPastePermission() {
-        AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+        guard !canPaste else { return }
+        let shouldPrompt = !didPromptForAccessibility
+        didPromptForAccessibility = true
+        _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: shouldPrompt] as CFDictionary)
+    }
+
+    /// Registers Harf in the Accessibility list (if needed) and opens the Privacy → Accessibility pane directly.
+    static func openAccessibilitySettings() {
+        _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: false] as CFDictionary)
+        let pane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        if let url = URL(string: pane) { NSWorkspace.shared.open(url) }
     }
 
     /// Presses ⌘V in the app that was active before Harf. The text must already be on the clipboard.

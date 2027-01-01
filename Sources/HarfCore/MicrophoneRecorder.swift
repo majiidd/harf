@@ -9,7 +9,18 @@ public final class MicrophoneRecorder {
     public init() {}
 
     public static func requestAccess(_ completion: @escaping (Bool) -> Void) {
-        AVCaptureDevice.requestAccess(for: .audio) { granted in DispatchQueue.main.async { completion(granted) } }
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized:
+            DispatchQueue.main.async { completion(true) }
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .audio) { granted in
+                DispatchQueue.main.async { completion(granted) }
+            }
+        case .denied, .restricted:
+            DispatchQueue.main.async { completion(false) }
+        @unknown default:
+            DispatchQueue.main.async { completion(false) }
+        }
     }
 
     /// `onAudio` is called on an audio thread.

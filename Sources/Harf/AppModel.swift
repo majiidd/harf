@@ -284,7 +284,7 @@ final class AppModel: ObservableObject {
             let pane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
             NSWorkspace.shared.open(URL(string: pane)!)
         case .allowPasting:
-            TextOutput.askForPastePermission()
+            TextOutput.openAccessibilitySettings()
         }
     }
 

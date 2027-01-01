@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var model: AppModel!
     private var hotKey: HotKey!
     private var statusItem: NSStatusItem!
-    private let popover = NSPopover()
+    private var panel: GlassPanel!
     private var monitors: [Any?] = []
     private var subscriptions: Set<AnyCancellable> = []
 
@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.mainMenu = makeMainMenu()
         setUpStatusItem()
-        setUpPopover()
+        setUpPanel()
 
         hotKey = HotKey { [weak self] in self?.hotKeyPressed() }
         settings.$shortcut.sink { [weak self] shortcut in
@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.$phase.sink { [weak self] phase in
             self?.statusItem.button?.image = phase == .recording ? Theme.recordingMenuBarIcon : Theme.menuBarIcon
         }.store(in: &subscriptions)
-        model.onPasted = { [weak self] in self?.popover.performClose(nil) }
+        model.onPasted = { [weak self] in self?.hidePanel() }
     }
 
     /// Files opened with Harf from Finder.
@@ -63,8 +63,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func statusItemClicked() {
         if NSApp.currentEvent?.type == .rightMouseUp {
             showMenu()
-        } else if popover.isShown {
-            popover.performClose(nil)
+        } else if panel.isVisible {
+            hidePanel()
         } else {
             showPopover(activating: true)
         }
@@ -109,34 +109,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.toggleRecording()
     }
 
-    // MARK: Popover
+    // MARK: Glass panel
 
-    private func setUpPopover() {
-        popover.behavior = .applicationDefined
-        popover.contentSize = Theme.size
-        popover.contentViewController = NSHostingController(rootView: RootView(model: model, settings: settings))
-        // Mouse up rather than down: a file dragged from Finder can still be dropped on the popover.
+    private func setUpPanel() {
+        let content = Theme.makeGlassView(rootView: RootView(model: model, settings: settings))
+        panel = GlassPanel(contentView: content, size: Theme.size)
+        // Mouse up rather than down: a file dragged from Finder can still be dropped on the panel.
         monitors.append(NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp]) { [weak self] _ in
-            guard let self, self.popover.isShown, !self.model.isBusy, !FilePicker.isOpen,
-                  let frame = self.popover.contentViewController?.view.window?.frame,
-                  !frame.contains(NSEvent.mouseLocation) else { return }
-            self.popover.performClose(nil)
+            guard let self, self.panel.isVisible, !self.model.isBusy, !FilePicker.isOpen else { return }
+            let location = NSEvent.mouseLocation
+            if self.panel.frame.contains(location) { return }
+            if let buttonFrame = self.statusItem.button?.window?.frame, buttonFrame.contains(location) { return }
+            self.hidePanel()
         })
         monitors.append(NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, event.keyCode == 53, self.popover.isShown, !FilePicker.isOpen else { return event }
-            if self.model.isBusy { self.model.cancel() } else { self.popover.performClose(nil) }
+            guard let self, event.keyCode == 53, self.panel.isVisible, !FilePicker.isOpen else { return event }
+            if self.model.isBusy { self.model.cancel() } else { self.hidePanel() }
             return nil
         })
     }
 
     private func showPopover(activating: Bool) {
         guard let button = statusItem.button else { return }
-        if activating { NSApp.activate(ignoringOtherApps: true) }
-        if !popover.isShown {
+        if !panel.isVisible {
             model.prepare()
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            positionPanel(below: button)
         }
-        if activating { popover.contentViewController?.view.window?.makeKey() }
+        if activating {
+            NSApp.activate(ignoringOtherApps: true)
+            panel.makeKeyAndOrderFront(nil)
+        } else {
+            panel.orderFrontRegardless()
+        }
+    }
+
+    private func hidePanel() {
+        panel.orderOut(nil)
+    }
+
+    private func positionPanel(below button: NSStatusBarButton) {
+        guard let buttonWindow = button.window else { return }
+        let anchor = buttonWindow.frame
+        let screenFrame = (buttonWindow.screen ?? NSScreen.main)?.visibleFrame ?? .zero
+        let size = Theme.size
+        var x = anchor.midX - size.width / 2
+        if screenFrame.width > 0 {
+            x = min(max(x, screenFrame.minX + 8), screenFrame.maxX - size.width - 8)
+        }
+        let y = anchor.minY - size.height - 8
+        panel.setFrame(NSRect(origin: NSPoint(x: x, y: y), size: size), display: false)
     }
 
     /// Never on screen, but ⌘C, ⌘V and ⌘A in the text only work with an Edit menu.

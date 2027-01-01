@@ -3,25 +3,62 @@ import SwiftUI
 
 enum Theme {
     static let size = CGSize(width: 340, height: 400)
-    /// Turquoise to lapis, the blues of Persian tiles.
-    static let turquoise = Color(red: 0.07, green: 0.68, blue: 0.67)
-    static let lapis = Color(red: 0.13, green: 0.33, blue: 0.75)
+    static let cornerRadius: CGFloat = 24
+
+    /// Vibrant Persian turquoise-azure to deep luminous lapis blue.
+    static let turquoise = Color(red: 0.03, green: 0.56, blue: 0.96)
+    static let lapis = Color(red: 0.08, green: 0.28, blue: 0.90)
     static let gradient = LinearGradient(colors: [turquoise, lapis], startPoint: .topLeading, endPoint: .bottomTrailing)
     /// The same blues for thin shapes drawn straight on the window, brighter in dark mode, where lapis would fade away.
     static let ink = LinearGradient(
         colors: [
-            adaptive(light: turquoise, dark: Color(red: 0.3, green: 0.88, blue: 0.85)),
-            adaptive(light: lapis, dark: Color(red: 0.5, green: 0.74, blue: 1)),
+            adaptive(light: turquoise, dark: Color(red: 0.30, green: 0.88, blue: 0.96)),
+            adaptive(light: lapis, dark: Color(red: 0.48, green: 0.72, blue: 1.0)),
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
     private static func adaptive(light: Color, dark: Color) -> Color {
         Color(nsColor: NSColor(name: nil) { NSColor($0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light) })
     }
+    static let recordingGlow = Color(red: 0.90, green: 0.12, blue: 0.24)
     static let recording = LinearGradient(
-        colors: [Color(red: 1, green: 0.42, blue: 0.38), Color(red: 0.86, green: 0.15, blue: 0.27)],
+        colors: [Color(red: 1.0, green: 0.29, blue: 0.29), Color(red: 0.84, green: 0.08, blue: 0.24)],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
+
+    /// Wraps a SwiftUI root view in a genuine translucent glass container (Liquid Glass on macOS 26+).
+    static func makeGlassView<Content: View>(rootView: Content) -> NSView {
+        let hosting = NSHostingView(rootView: rootView)
+        hosting.translatesAutoresizingMaskIntoConstraints = false
+        hosting.wantsLayer = true
+        hosting.layer?.backgroundColor = NSColor.clear.cgColor
+
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
+            glass.style = .clear
+            glass.cornerRadius = cornerRadius
+            glass.contentView = hosting
+            return glass
+        }
+        #endif
+
+        let visual = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
+        visual.material = .hudWindow
+        visual.blendingMode = .behindWindow
+        visual.state = .active
+        visual.wantsLayer = true
+        visual.layer?.cornerRadius = cornerRadius
+        visual.layer?.masksToBounds = true
+        visual.addSubview(hosting)
+        NSLayoutConstraint.activate([
+            hosting.leadingAnchor.constraint(equalTo: visual.leadingAnchor),
+            hosting.trailingAnchor.constraint(equalTo: visual.trailingAnchor),
+            hosting.topAnchor.constraint(equalTo: visual.topAnchor),
+            hosting.bottomAnchor.constraint(equalTo: visual.bottomAnchor),
+        ])
+        return visual
+    }
 
     /// The menu bar icon: the letter ح, the first of حرف. macOS colors it to suit the menu bar.
     static let menuBarIcon: NSImage = {
@@ -52,11 +89,34 @@ enum Theme {
     }
 }
 
+/// Floating borderless glass panel anchored below the menu bar icon.
+/// Stays glassy even when opened non-activating via the global shortcut.
+final class GlassPanel: NSPanel {
+    init(contentView: NSView, size: CGSize = Theme.size) {
+        super.init(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered, defer: false
+        )
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        level = .popUpMenu
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = false
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        self.contentView = contentView
+    }
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
 /// Liquid Glass on macOS 26 and later, a translucent material before that.
 extension View {
     @ViewBuilder
     func glass(in shape: some InsettableShape) -> some View {
-        #if compiler(>=6.2)  // the SDK that introduced glass
+        #if compiler(>=6.2)
         if #available(macOS 26, *) {
             glassEffect(.regular.interactive(), in: shape)
         } else {
@@ -67,16 +127,84 @@ extension View {
         #endif
     }
 
-    private func material(in shape: some InsettableShape) -> some View {
-        background(.ultraThinMaterial, in: shape)
-            .overlay(shape.strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
+    /// Clear interactive glass for vivid colored controls so the color stays saturated rather than milky.
+    @ViewBuilder
+    func clearGlass(in shape: some InsettableShape) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            glassEffect(.clear.interactive(), in: shape)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 
-    /// The pane behind text and settings: clear enough to let the popover's glass through, without being glass on glass.
+    private func material(in shape: some InsettableShape) -> some View {
+        background(.ultraThinMaterial, in: shape)
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(0.5), .white.opacity(0.14)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.75
+                )
+            )
+    }
+
+    /// Frosted inner glass well for transcript and settings cards.
     func pane(cornerRadius: CGFloat) -> some View {
+        modifier(GlassPaneModifier(cornerRadius: cornerRadius))
+    }
+
+    /// Subtle specular hairline framing the outer glass panel.
+    func glassShellBorder() -> some View {
+        modifier(GlassShellBorderModifier())
+    }
+}
+
+private struct GlassPaneModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    let cornerRadius: CGFloat
+
+    func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        return background(.primary.opacity(0.05), in: shape)
-            .overlay(shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5))
+        let fillTop = scheme == .dark ? Color.white.opacity(0.10) : Color.white.opacity(0.36)
+        let fillBottom = scheme == .dark ? Color.white.opacity(0.04) : Color.white.opacity(0.18)
+        let strokeTop = scheme == .dark ? Color.white.opacity(0.28) : Color.white.opacity(0.70)
+        let strokeBottom = scheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.20)
+        content
+            .background(
+                LinearGradient(colors: [fillTop, fillBottom], startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: shape
+            )
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(colors: [strokeTop, strokeBottom], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 0.75
+                )
+            )
+    }
+}
+
+private struct GlassShellBorderModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+        let tint = scheme == .dark ? Color.black.opacity(0.18) : Color.white.opacity(0.16)
+        let rimTop = scheme == .dark ? Color.white.opacity(0.34) : Color.white.opacity(0.78)
+        let rimBottom = scheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.22)
+        content
+            .background(tint, in: shape)
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(colors: [rimTop, rimBottom], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 1
+                )
+            )
     }
 }
 
@@ -101,13 +229,15 @@ struct GlassGroup<Content: View>: View {
 struct IconButton: View {
     let symbol: String
     let label: String
+    var size: CGFloat = 34
+    var iconSize: CGFloat = 14
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .medium))
-                .frame(width: 34, height: 34)
+                .font(.system(size: iconSize, weight: .medium))
+                .frame(width: size, height: size)
                 .contentShape(Circle())
                 .glass(in: Circle())
         }
