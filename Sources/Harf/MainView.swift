@@ -123,7 +123,7 @@ struct MainView: View {
         VStack(spacing: 8) {
             Text("ح")
                 .font(.system(size: 54, weight: .bold))
-                .foregroundStyle(Theme.gradient)
+                .foregroundStyle(Theme.ink)
                 .accessibilityHidden(true)
             switch model.phase {
             case .recording: Text(t(.listening)).foregroundStyle(.secondary)
@@ -239,7 +239,7 @@ private struct LevelBars: View {
             ForEach(0..<LevelMeter.count, id: \.self) { index in
                 let age = newestAtTrailing ? LevelMeter.count - 1 - index : index
                 Capsule()
-                    .fill(Theme.gradient)
+                    .fill(Theme.ink)
                     .frame(width: 3, height: 3 + 27 * CGFloat(meter.levels[age]))
                     .opacity(1 - Double(age) / Double(LevelMeter.count) * 0.8)
             }

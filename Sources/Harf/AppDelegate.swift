@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.model.shortcutIsTaken = !self.hotKey.register(shortcut)
         }.store(in: &subscriptions)
         model.$phase.sink { [weak self] phase in
-            self?.statusItem.button?.contentTintColor = phase == .recording ? .systemRed : nil
+            self?.statusItem.button?.image = phase == .recording ? Theme.recordingMenuBarIcon : Theme.menuBarIcon
         }.store(in: &subscriptions)
         model.onPasted = { [weak self] in self?.popover.performClose(nil) }
     }

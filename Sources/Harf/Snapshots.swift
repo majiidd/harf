@@ -31,6 +31,8 @@ enum Snapshots {
                 }
                 model.fake(phase: .recording, text: sample, partial: interface == .persian ? "و حالا" : "And now", code: code, seconds: 7)
                 save("recording")
+                model.fake(phase: .recording, text: "", code: code, seconds: 1)
+                save("listening")
                 model.fake(phase: .file(progress: 0.6), text: sample, code: code)
                 save("file")
                 model.fake(phase: .idle, text: interface == .persian ? english : persian, code: interface == .persian ? "en" : "fa")
