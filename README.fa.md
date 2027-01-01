@@ -5,6 +5,8 @@
 
 **حرف بزنید، می‌نویسد.** برنامه‌ای کوچک و سبک در نوار منوی مک که گفتار را به متن تبدیل می‌کند؛ فقط و فقط روی مک خودتان.
 
+[![CI](https://github.com/majiidd/harf/actions/workflows/ci.yml/badge.svg)](https://github.com/majiidd/harf/actions/workflows/ci.yml)
+
 [English](README.md)
 
 <img src="docs/done-fa.png" width="300" alt="متن فارسی آماده در رابط کاربری فارسی"> <img src="docs/recording-en.png" width="300" alt="در حال ضبط به زبان انگلیسی">
@@ -22,7 +24,22 @@
 
 ## نصب
 
-«حرف» به <span dir="ltr">macOS 14</span> یا جدیدتر نیاز دارد. فعلاً فایل نصبی آماده منتشر نشده است، بنابراین باید برنامه را خودتان از سورس بسازید. برای این کار به [Rust](https://rustup.rs) و ابزار خط فرمان اپل (<span dir="ltr">`xcode-select --install`</span>) نیاز دارید و نیازی به نصب نسخهٔ کامل <span dir="ltr">Xcode</span> نیست.
+«حرف» به <span dir="ltr">macOS 14</span> یا جدیدتر نیاز دارد.
+
+| مک شما | دانلود |
+|---|---|
+| **سری <span dir="ltr">M</span>** (<span dir="ltr">M1</span> و جدیدتر) | [Harf-apple-silicon.zip](https://github.com/majiidd/harf/releases/latest/download/Harf-apple-silicon.zip) |
+| **اینتل** | [Harf-intel.zip](https://github.com/majiidd/harf/releases/latest/download/Harf-intel.zip) |
+
+1. فایل را از حالت فشرده خارج کنید و «حرف» را به پوشهٔ <span dir="ltr">Applications</span> ببرید.
+2. برنامه را باز کنید. مک‌اواس بار اول جلوی اجرای آن را می‌گیرد، چون «حرف» با حساب پولی توسعه‌دهندگان اپل امضا نشده است.
+3. به <span dir="ltr">*System Settings → Privacy & Security*</span> بروید و روی <span dir="ltr">**Open Anyway**</span> کلیک کنید.
+
+پس از هر به‌روزرسانی ممکن است مک‌اواس دوباره دسترسی میکروفون و <span dir="ltr">Accessibility</span> را بخواهد.
+
+### ساخت از سورس
+
+برای این کار به [Rust](https://rustup.rs) و ابزار خط فرمان اپل (<span dir="ltr">`xcode-select --install`</span>) نیاز دارید و نیازی به نصب نسخهٔ کامل <span dir="ltr">Xcode</span> نیست.
 
 </div>
 
@@ -80,6 +97,16 @@ HARF_NETWORK_TESTS=1 make test    # شامل تست دانلود یک زبان �
 | <span dir="ltr">`Sources/HarfCore`</span> | هستهٔ تشخیص گفتار، انتخاب زبان، پردازش صدا و دانلود مدل‌ها (بدون رابط کاربری). |
 | <span dir="ltr">`Sources/Harf`</span> | اپلیکیشن مک با <span dir="ltr">SwiftUI</span> و <span dir="ltr">AppKit</span>. تمام متن‌های رابط کاربری در <span dir="ltr">`Strings.swift`</span> قرار دارند. |
 | <span dir="ltr">`scripts`</span> | اسکریپت‌های راه‌اندازی، بسته‌بندی و ساخت آیکون. نسخه‌های وابستگی‌ها در <span dir="ltr">`versions.sh`</span> ثابت شده‌اند. |
+
+هر تغییری که به شاخهٔ <span dir="ltr">`develop`</span> فرستاده شود، روی یک مک سری <span dir="ltr">M</span> و یک مک اینتل تست و ساخته می‌شود. برای انتشار نسخهٔ جدید، شمارهٔ نسخه را در <span dir="ltr">`Resources/Info.plist`</span> تغییر دهید و <span dir="ltr">push</span> کنید، سپس تگی با همان شماره بفرستید:
+
+</div>
+
+```bash
+git tag v0.0.2 && git push origin v0.0.2
+```
+
+<div dir="rtl">
 
 برای به‌روزرسانی مدل‌ها، فایل <span dir="ltr">`versions.sh`</span> را ویرایش کنید و <span dir="ltr">`scripts/update-catalog.py`</span> را اجرا کنید. صحت تمام فایل‌های دانلودشده با <span dir="ltr">checksum</span> ثبت‌شده در کاتالوگ بررسی می‌شود.
 

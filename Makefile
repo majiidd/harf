@@ -1,5 +1,7 @@
 .PHONY: setup app run test zip install clean
 
+chip := $(if $(filter arm64,$(shell uname -m)),apple-silicon,intel)
+
 setup:            ## Build tinyasr and download the bundled models
 	scripts/setup.sh
 
@@ -12,8 +14,8 @@ run: app          ## Build and open the app
 test:             ## Run the tests
 	scripts/test.sh
 
-zip: app          ## Package the app for a release
-	ditto -c -k --keepParent build/Harf.app build/Harf.zip
+zip: app          ## Package the app for a release, for this Mac's chip
+	ditto -c -k --keepParent build/Harf.app build/Harf-$(chip).zip
 
 install: app      ## Copy the app to /Applications
 	ditto build/Harf.app /Applications/Harf.app

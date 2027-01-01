@@ -5,6 +5,8 @@
 
 **Speak. It writes.** A tiny menu bar app that turns speech into text, on your Mac and nowhere else.
 
+[![CI](https://github.com/majiidd/harf/actions/workflows/ci.yml/badge.svg)](https://github.com/majiidd/harf/actions/workflows/ci.yml)
+
 [فارسی](README.fa.md)
 
 <img src="docs/recording-en.png" width="300" alt="Recording in English"> <img src="docs/done-fa.png" width="300" alt="Finished Persian text, in the Persian interface">
@@ -20,7 +22,22 @@ In Persian, *harf* (حرف) means both **speech** and **a letter of the alphabet
 
 ## Install
 
-Harf needs macOS 14 or later. There is no download yet, so build it. You need [Rust](https://rustup.rs) and Apple's Command Line Tools (`xcode-select --install`), not the full Xcode.
+Harf needs macOS 14 or later.
+
+| Your Mac | Download |
+|---|---|
+| **M series** (M1 and later) | [Harf-apple-silicon.zip](https://github.com/majiidd/harf/releases/latest/download/Harf-apple-silicon.zip) |
+| **Intel** | [Harf-intel.zip](https://github.com/majiidd/harf/releases/latest/download/Harf-intel.zip) |
+
+1. Unzip it and move Harf to Applications.
+2. Open it. macOS blocks it the first time, because Harf is not signed with a paid Apple developer account.
+3. Go to *System Settings → Privacy & Security* and click **Open Anyway**.
+
+After an update, macOS may ask for the microphone and Accessibility permissions again.
+
+### Build it yourself
+
+You need [Rust](https://rustup.rs) and Apple's Command Line Tools (`xcode-select --install`), not the full Xcode.
 
 ```bash
 git clone https://github.com/majiidd/harf.git && cd harf
@@ -62,6 +79,12 @@ HARF_NETWORK_TESTS=1 make test    # also downloads a language
 | `Sources/HarfCore` | Recognition, language choice, audio, model downloads. No interface. |
 | `Sources/Harf` | The app, in SwiftUI and AppKit. All interface text is in `Strings.swift`. |
 | `scripts` | Setup, packaging, icon. Upstream versions are pinned in `versions.sh`. |
+
+Every push to `develop` is tested and built on an M-series and an Intel Mac. To publish a release, set the new version in `Resources/Info.plist`, push that, then push a matching tag:
+
+```bash
+git tag v0.0.2 && git push origin v0.0.2
+```
 
 To update the models, change `versions.sh` and run `scripts/update-catalog.py`. Every download is checked against the checksum recorded there.
 
