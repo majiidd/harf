@@ -116,7 +116,7 @@ struct MainView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .pane(cornerRadius: 18)
+        .editorPane(cornerRadius: 18)
         .overlay(alignment: .bottomTrailing) {
             if canClear {
                 IconButton(symbol: "eraser", label: t(.clear), size: 28, iconSize: 12, action: model.clearText)

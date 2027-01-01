@@ -154,9 +154,14 @@ extension View {
             )
     }
 
-    /// Frosted inner glass well for transcript and settings cards.
+    /// Frosted inner glass well for settings cards.
     func pane(cornerRadius: CGFloat) -> some View {
         modifier(GlassPaneModifier(cornerRadius: cornerRadius))
+    }
+
+    /// Clean solid surface for the text transcript area (no glass transparency behind text).
+    func editorPane(cornerRadius: CGFloat) -> some View {
+        modifier(SolidPaneModifier(cornerRadius: cornerRadius))
     }
 
     /// Subtle specular hairline framing the outer glass panel.
@@ -186,6 +191,20 @@ private struct GlassPaneModifier: ViewModifier {
                     lineWidth: 0.75
                 )
             )
+    }
+}
+
+private struct SolidPaneModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    let cornerRadius: CGFloat
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        let fill = Color(nsColor: .textBackgroundColor)
+        let stroke = scheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.08)
+        content
+            .background(fill, in: shape)
+            .overlay(shape.strokeBorder(stroke, lineWidth: 0.75))
     }
 }
 
