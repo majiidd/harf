@@ -36,7 +36,7 @@ enum Theme {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
             let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
-            glass.style = .clear
+            glass.style = .regular
             glass.cornerRadius = cornerRadius
             glass.contentView = hosting
             return glass
@@ -176,21 +176,11 @@ private struct GlassPaneModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let fillTop = scheme == .dark ? Color.white.opacity(0.10) : Color.white.opacity(0.36)
-        let fillBottom = scheme == .dark ? Color.white.opacity(0.04) : Color.white.opacity(0.18)
-        let strokeTop = scheme == .dark ? Color.white.opacity(0.28) : Color.white.opacity(0.70)
-        let strokeBottom = scheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.20)
+        let fill = Color(nsColor: .controlBackgroundColor).opacity(scheme == .dark ? 0.86 : 0.90)
+        let stroke = scheme == .dark ? Color.white.opacity(0.16) : Color.black.opacity(0.08)
         content
-            .background(
-                LinearGradient(colors: [fillTop, fillBottom], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: shape
-            )
-            .overlay(
-                shape.strokeBorder(
-                    LinearGradient(colors: [strokeTop, strokeBottom], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 0.75
-                )
-            )
+            .background(fill, in: shape)
+            .overlay(shape.strokeBorder(stroke, lineWidth: 0.75))
     }
 }
 
@@ -213,9 +203,9 @@ private struct GlassShellBorderModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
-        let tint = scheme == .dark ? Color.black.opacity(0.18) : Color.white.opacity(0.16)
-        let rimTop = scheme == .dark ? Color.white.opacity(0.34) : Color.white.opacity(0.78)
-        let rimBottom = scheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.22)
+        let tint = Color(nsColor: .windowBackgroundColor).opacity(scheme == .dark ? 0.46 : 0.52)
+        let rimTop = scheme == .dark ? Color.white.opacity(0.28) : Color.white.opacity(0.75)
+        let rimBottom = scheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08)
         content
             .background(tint, in: shape)
             .overlay(

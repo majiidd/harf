@@ -155,18 +155,25 @@ struct MainView: View {
     }
 
     private var notice: some View {
-        HStack(spacing: 6) {
+        Group {
             if let notice = model.notice {
-                Image(systemName: notice.isProblem ? "exclamationmark.circle" : "checkmark.circle.fill")
-                    .foregroundStyle(notice.isProblem ? Color.orange : Theme.turquoise)
-                Text(t(notice.text)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                if let action = notice.action {
-                    Button(t(.openSystemSettings)) { model.perform(action) }.buttonStyle(.link)
+                HStack(spacing: 6) {
+                    Image(systemName: notice.isProblem ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                        .foregroundStyle(notice.isProblem ? Color.orange : Theme.turquoise)
+                    Text(t(notice.text))
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let action = notice.action {
+                        Button(t(.openSystemSettings)) { model.perform(action) }.buttonStyle(.link)
+                    }
                 }
+                .font(.system(size: 11, weight: .medium))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Color(nsColor: .controlBackgroundColor).opacity(0.92), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
             }
         }
-        .font(.system(size: 11))
-        .frame(height: model.notice == nil ? 0 : nil)
     }
 
     // MARK: Controls
